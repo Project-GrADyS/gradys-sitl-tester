@@ -23,6 +23,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     uav_api_start.add_argument("--count", type=int, default=None)
     uav_api_start.add_argument("--config", type=Path, default=Path("fleet.toml"))
+    uav_api_start.add_argument(
+        "--port",
+        type=int,
+        default=None,
+        help="Base TCP port for uav_api instances; drone i listens on base+i. "
+        "Default 8000.",
+    )
     uav_api_start.add_argument("--ardupilot-path", default=None)
     uav_api_start.add_argument("--location", default=None)
     uav_api_start.add_argument("--speedup", type=int, default=None)
@@ -90,6 +97,8 @@ def _run_uav_api_start(args: argparse.Namespace) -> int:
         count = args.count if args.count is not None else 1
         config = FleetConfig(count=count)
 
+    if args.port is not None:
+        config.base_uav_api_port = args.port
     if args.ardupilot_path:
         config.ardupilot_path = args.ardupilot_path
     if args.location:

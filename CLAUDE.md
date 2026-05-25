@@ -24,6 +24,7 @@ Ctrl-C in each terminal tears that half down cleanly.
 |---|---|---|
 | `--count N` | `1` (or value in fleet.toml) | Number of drones |
 | `--config PATH` | `fleet.toml` | Path to the shared config |
+| `--port N` | `8000` | Base TCP port for `uav_api` instances; drone `i` listens on `N+i`. Persisted to `fleet.toml` as `base_uav_api_port`. |
 | `--ardupilot-path PATH` | `~/ardupilot` | Passed to each `uav_api` |
 | `--location NAME` | `AbraDF` | SITL named location |
 | `--speedup N` | `1` | SITL speedup factor |
