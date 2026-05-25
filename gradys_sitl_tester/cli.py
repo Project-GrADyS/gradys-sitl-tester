@@ -34,6 +34,13 @@ def main(argv: list[str] | None = None) -> int:
         help="MAVLink addresses (e.g. 127.0.0.1:14550) to stream SITL telemetry to. "
         "Every drone streams to the same addresses; distinguish drones by sysid.",
     )
+    uav_api_start.add_argument(
+        "--gradys_gs",
+        default=None,
+        metavar="ADDR",
+        help="Address (host:port) of the GrADyS ground station. Every uav_api "
+        "will POST telemetry to this address. Pass an empty string to clear.",
+    )
 
     embedded_parser = subparsers.add_parser(
         "embedded", help="Manage gradys-embedded protocol runners"
@@ -91,6 +98,8 @@ def _run_uav_api_start(args: argparse.Namespace) -> int:
         config.speedup = args.speedup
     if args.gs_connection is not None:
         config.gs_connection = args.gs_connection
+    if args.gradys_gs is not None:
+        config.gradys_gs = args.gradys_gs or None
 
     config.save(config_path)
     print(f"[sitl-tester] wrote {config_path} (count={config.count})")

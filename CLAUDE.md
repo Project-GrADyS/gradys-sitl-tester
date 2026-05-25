@@ -28,6 +28,7 @@ Ctrl-C in each terminal tears that half down cleanly.
 | `--location NAME` | `AbraDF` | SITL named location |
 | `--speedup N` | `1` | SITL speedup factor |
 | `--gs-connection ADDR...` | `[]` | Extra MAVLink `host:port` addresses to stream SITL telemetry to (e.g. Mission Planner). Space-separated list; every drone streams to the same addresses. |
+| `--gradys-gs ADDR` | unset | GrADyS Ground Station HTTP address (e.g. `127.0.0.1:8000`). Every `uav_api` POSTs telemetry to this address. Pass `""` to clear a value persisted in `fleet.toml`. |
 
 Drone `i` is launched with: `--port {8000+i} --sysid {10+i} --uav_connection 127.0.0.1:{17171+i}` plus the shared flags above. Those offsets are fixed; override them by editing `fleet.toml` directly.
 
@@ -62,6 +63,7 @@ ardupilot_path = "~/ardupilot"
 sitl_location = "AbraDF"
 speedup = 1
 gs_connection = []
+gradys_gs = ""
 
 [[drones]]
 node_id = 0

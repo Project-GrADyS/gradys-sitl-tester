@@ -26,6 +26,7 @@ class FleetConfig:
     sitl_location: str = "AbraDF"
     speedup: int = 1
     gs_connection: list[str] = field(default_factory=list)
+    gradys_gs: str | None = None
     drones: list[DroneSpec] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -83,6 +84,7 @@ class FleetConfig:
             sitl_location=str(data.get("sitl_location", "AbraDF")),
             speedup=int(data.get("speedup", 1)),
             gs_connection=[str(a) for a in data.get("gs_connection", [])],
+            gradys_gs=(str(data["gradys_gs"]) if data.get("gradys_gs") else None),
             drones=drones,
         )
 
@@ -99,6 +101,7 @@ class FleetConfig:
             f'sitl_location = "{self.sitl_location}"',
             f"speedup = {self.speedup}",
             f"gs_connection = [{gs_items}]",
+            f'gradys_gs = "{self.gradys_gs}"' if self.gradys_gs else 'gradys_gs = ""',
             "",
         ]
         for d in self.drones[: self.count]:

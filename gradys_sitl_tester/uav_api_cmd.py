@@ -26,6 +26,8 @@ def start(config: FleetConfig) -> None:
         if config.gs_connection:
             raw_args.append("--gs_connection")
             raw_args.extend(config.gs_connection)
+        if config.gradys_gs:
+            raw_args.extend(["--gradys_gs", config.gradys_gs])
         p = spawn_with_args(raw_args)
         processes.append(p)
         print(
