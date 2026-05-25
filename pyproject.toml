@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["gradys_sitl_tester*"]
+
+[project]
+name = "gradys-sitl-tester"
+version = "0.0.1"
+description = "CLI to launch a simulated GrADyS fleet (N uav_api + SITL + N gradys-embedded protocol runners)"
+authors = [
+    { name = "Francisco Meirelles Fleury", email = "franmeifleury@gmail.com" }
+]
+requires-python = ">=3.11"
+
+dependencies = [
+    "uav_api",
+    "gradys_embedded",
+]
+
+[project.scripts]
+gradys-sitl-tester = "gradys_sitl_tester.cli:main"

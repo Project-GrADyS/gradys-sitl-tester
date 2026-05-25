@@ -1,0 +1,111 @@
+from __future__ import annotations
+
+import multiprocessing
+import os
+import signal
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+from .config import FleetConfig
+
+
+def _embedded_worker(
+    node_id: int,
+    node_ip_dict: dict[int, str],
+    origin_gps: tuple[float, float, float],
+    initial_position: tuple[float, float, float],
+    uav_api_port: int,
+    protocol_spec: str,
+    log_path: str,
+    launch_cwd: str,
+) -> None:
+    log_file = open(log_path, "w", buffering=1)
+    os.dup2(log_file.fileno(), 1)
+    os.dup2(log_file.fileno(), 2)
+
+    sys.path.insert(0, launch_cwd)
+
+    from .subprocess_entry import run_runner
+
+    run_runner(
+        node_id=node_id,
+        node_ip_dict=node_ip_dict,
+        origin_gps=origin_gps,
+        initial_position=initial_position,
+        uav_api_port=uav_api_port,
+        protocol_spec=protocol_spec,
+    )
+
+
+def start(config: FleetConfig, protocol_spec: str, log_dir: Path) -> None:
+    run_id = datetime.now().strftime("%Y%m%dT%H%M%S")
+    run_log_dir = log_dir / run_id
+    run_log_dir.mkdir(parents=True, exist_ok=True)
+    launch_cwd = os.getcwd()
+    print(f"[sitl-tester] logs: {run_log_dir}")
+    print(f"[sitl-tester] protocol resolved relative to: {launch_cwd}")
+
+    node_ip_dict = config.node_ip_dict()
+    origin_gps = tuple(config.origin_gps)
+
+    ctx = multiprocessing.get_context("spawn")
+    processes: list[multiprocessing.Process] = []
+
+    for i in range(config.count):
+        drone = config.drones[i]
+        log_path = run_log_dir / f"drone_{i}_embedded.log"
+        p = ctx.Process(
+            target=_embedded_worker,
+            args=(
+                drone.node_id,
+                node_ip_dict,
+                origin_gps,
+                tuple(drone.initial_position),
+                config.uav_api_port(i),
+                protocol_spec,
+                str(log_path),
+                launch_cwd,
+            ),
+            name=f"embedded_{i}",
+        )
+        p.start()
+        processes.append(p)
+        print(
+            f"[sitl-tester] spawned drone {i} embedded pid={p.pid} "
+            f"node_id={drone.node_id} uav_api_port={config.uav_api_port(i)} "
+            f"message_port={config.embedded_message_port(i)}"
+        )
+
+    print("[sitl-tester] Ctrl-C to shut down")
+
+    stopping = False
+
+    def handle_signal(signum, frame):
+        nonlocal stopping
+        if stopping:
+            return
+        stopping = True
+        print("\n[sitl-tester] shutting down embedded processes...")
+        for p in processes:
+            if p.is_alive():
+                p.terminate()
+        for p in processes:
+            p.join(timeout=15)
+        for p in processes:
+            if p.is_alive():
+                print(f"[sitl-tester] force-killing {p.name} (pid {p.pid})")
+                p.kill()
+                p.join(timeout=5)
+        print("[sitl-tester] done.")
+        sys.exit(0)
+
+    signal.signal(signal.SIGINT, handle_signal)
+    signal.signal(signal.SIGTERM, handle_signal)
+
+    while True:
+        time.sleep(1)
+        if all(not p.is_alive() for p in processes):
+            print("[sitl-tester] all embedded processes exited")
+            return
