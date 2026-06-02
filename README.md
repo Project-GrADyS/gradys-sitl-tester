@@ -67,6 +67,7 @@ done
 | `--speedup N` | `1` | SITL simulation time multiplier. |
 | `--gs_connection ADDR ...` | `[]` | Extra MAVLink `host:port` addresses to stream SITL telemetry to (e.g. `127.0.0.1:14550` for Mission Planner). Space-separated list; every drone streams to the same addresses. |
 | `--gradys_gs ADDR` | unset | GrADyS Ground Station HTTP address (e.g. `127.0.0.1:8000`). Every `uav_api` POSTs telemetry to this address. Pass `""` to clear a value persisted in `fleet.toml`. |
+| `--script_dir PATH` | unset | Parent directory for per-drone mission scripts. When set, a `drone_<sysid>/` subdirectory is created under it for each drone and passed to that drone's `uav_api` as `--scripts_path`. When unset, each `uav_api` uses its own default (`~/uav_scripts`) — drones share one directory. Pass `""` to clear. |
 
 Drone `i` is launched with: `--port {8000+i} --sysid {10+i} --uav_connection 127.0.0.1:{17171+i}` plus the shared flags above. The `+i` offsets come from `base_uav_api_port`, `base_sysid`, and `base_mavlink_port` in `fleet.toml` — override the bases by editing the file directly (no CLI flag for the non-`uav_api` ones).
 
@@ -109,6 +110,7 @@ sitl_location = "AbraDF"
 speedup = 1
 gs_connection = []                             # MAVLink GCS addresses (shared across drones)
 gradys_gs = ""                                 # HTTP address of GrADyS GS (empty = disabled)
+script_dir = ""                                # parent dir for per-drone scripts (empty = use uav_api default)
 
 [[drones]]
 node_id = 0

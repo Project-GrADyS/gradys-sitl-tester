@@ -4,6 +4,7 @@ import multiprocessing
 import signal
 import sys
 import time
+from pathlib import Path
 
 from .config import FleetConfig
 
@@ -28,12 +29,20 @@ def start(config: FleetConfig) -> None:
             raw_args.extend(config.gs_connection)
         if config.gradys_gs:
             raw_args.extend(["--gradys_gs", config.gradys_gs])
+        drone_script_dir: Path | None = None
+        if config.script_dir:
+            drone_script_dir = (
+                Path(config.script_dir).expanduser() / f"drone_{config.sysid(i)}"
+            )
+            drone_script_dir.mkdir(parents=True, exist_ok=True)
+            raw_args.extend(["--scripts_path", str(drone_script_dir)])
         p = spawn_with_args(raw_args)
         processes.append(p)
+        extra = f" scripts={drone_script_dir}" if drone_script_dir else ""
         print(
             f"[sitl-tester] spawned drone {i} uav_api pid={p.pid} "
             f"port={config.uav_api_port(i)} sysid={config.sysid(i)} "
-            f"mavlink={config.mavlink_connection(i)}"
+            f"mavlink={config.mavlink_connection(i)}{extra}"
         )
 
     print("[sitl-tester] Ctrl-C to shut down")

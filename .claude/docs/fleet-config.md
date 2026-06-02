@@ -27,6 +27,7 @@ All fields are top-level keys in `fleet.toml` except `drones`, which is a TOML a
 | `speedup` | int | `1` | SITL simulation time multiplier. |
 | `gs_connection` | list of `"host:port"` | `[]` | Extra MAVLink addresses the SITL streams telemetry to (e.g. Mission Planner at `127.0.0.1:14550`). Shared by every drone. |
 | `gradys_gs` | str | `""` | HTTP `host:port` of the GrADyS Ground Station. Every `uav_api` POSTs telemetry to it. Empty string = disabled. |
+| `script_dir` | str | `""` | Parent directory for per-drone mission scripts. When set, `uav_api_cmd.start` creates `<script_dir>/drone_<sysid>/` for each drone and passes it as `--scripts_path` to that drone's `uav_api`. Empty string = unset (each `uav_api` falls back to its own `~/uav_scripts` default, drones share one dir). `~` is expanded. |
 | `[[drones]]` | array of `DroneSpec` | auto-padded | Per-drone state; see below. |
 
 ### `DroneSpec`
@@ -92,6 +93,12 @@ Two different telemetry sinks, easy to confuse:
 
 Mission Planner on one machine can show the whole fleet on a single port — the sysid differentiates the drones.
 
+## `script_dir` vs `uav_api`'s `--scripts_path`
+
+`script_dir` is **our** config field: a single parent path persisted in `fleet.toml`. We never pass `script_dir` itself to `uav_api`. Instead, for each drone `i`, `uav_api_cmd.start` (in `gradys_sitl_tester/uav_api_cmd.py`) creates `<script_dir>/drone_<sysid(i)>` and passes that subdirectory as `--scripts_path <subdir>` to the `i`-th `uav_api`. Drones become script-isolated: a script uploaded to drone `10` lives in `drone_10/` and is invisible to drone `11`.
+
+When `script_dir` is unset, no `--scripts_path` flag is emitted; `uav_api` uses its own `~/uav_scripts` default, and every drone shares that one directory.
+
 ## Annotated example
 
 ```toml
@@ -106,6 +113,7 @@ sitl_location = "AbraDF"                       # must exist in ~/.config/ardupil
 speedup = 1
 gs_connection = ["127.0.0.1:14550"]            # Mission Planner listening here
 gradys_gs = "127.0.0.1:8000"                   # Django GrADyS GS
+script_dir = "/tmp/sitl-scripts"               # → uav_api[i] gets --scripts_path /tmp/sitl-scripts/drone_<10+i>
 
 [[drones]]
 node_id = 0

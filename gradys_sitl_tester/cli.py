@@ -48,6 +48,15 @@ def main(argv: list[str] | None = None) -> int:
         help="Address (host:port) of the GrADyS ground station. Every uav_api "
         "will POST telemetry to this address. Pass an empty string to clear.",
     )
+    uav_api_start.add_argument(
+        "--script_dir",
+        default=None,
+        metavar="PATH",
+        help="Parent directory under which a `drone_<sysid>/` subdirectory is "
+        "created for each drone and passed to uav_api as --scripts_path. "
+        "When unset, uav_api uses its own default (~/uav_scripts). "
+        "Pass an empty string to clear a value persisted in fleet.toml.",
+    )
 
     embedded_parser = subparsers.add_parser(
         "embedded", help="Manage gradys-embedded protocol runners"
@@ -109,6 +118,8 @@ def _run_uav_api_start(args: argparse.Namespace) -> int:
         config.gs_connection = args.gs_connection
     if args.gradys_gs is not None:
         config.gradys_gs = args.gradys_gs or None
+    if args.script_dir is not None:
+        config.script_dir = args.script_dir or None
 
     config.save(config_path)
     print(f"[sitl-tester] wrote {config_path} (count={config.count})")

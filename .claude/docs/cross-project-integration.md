@@ -25,6 +25,10 @@
 ```
 --gs_connection ADDR [ADDR ...]  # if config.gs_connection non-empty
 --gradys_gs ADDR                 # if config.gradys_gs set
+--scripts_path <script_dir>/drone_<sysid>  # if config.script_dir set;
+                                           # the subdirectory is created with
+                                           # mkdir(parents=True, exist_ok=True)
+                                           # before spawn
 ```
 
 **Authority:** the canonical schema for these flags lives in `uav_api/args.py`. If a flag is renamed or its semantics change there:

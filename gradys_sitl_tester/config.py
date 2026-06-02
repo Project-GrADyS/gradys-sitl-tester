@@ -27,6 +27,7 @@ class FleetConfig:
     speedup: int = 1
     gs_connection: list[str] = field(default_factory=list)
     gradys_gs: str | None = None
+    script_dir: str | None = None
     drones: list[DroneSpec] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -85,6 +86,7 @@ class FleetConfig:
             speedup=int(data.get("speedup", 1)),
             gs_connection=[str(a) for a in data.get("gs_connection", [])],
             gradys_gs=(str(data["gradys_gs"]) if data.get("gradys_gs") else None),
+            script_dir=(str(data["script_dir"]) if data.get("script_dir") else None),
             drones=drones,
         )
 
@@ -102,6 +104,7 @@ class FleetConfig:
             f"speedup = {self.speedup}",
             f"gs_connection = [{gs_items}]",
             f'gradys_gs = "{self.gradys_gs}"' if self.gradys_gs else 'gradys_gs = ""',
+            f'script_dir = "{self.script_dir}"' if self.script_dir else 'script_dir = ""',
             "",
         ]
         for d in self.drones[: self.count]:

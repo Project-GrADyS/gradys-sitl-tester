@@ -6,3 +6,4 @@ dist/
 logs/
 fleet.toml
 .venv/
+scripts

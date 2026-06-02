@@ -32,6 +32,7 @@ Ctrl-C in each terminal tears that half down cleanly.
 | `--speedup N` | `1` | SITL speedup factor |
 | `--gs_connection ADDR...` | `[]` | Extra MAVLink `host:port` addresses to stream SITL telemetry to (e.g. Mission Planner). Space-separated list; every drone streams to the same addresses. |
 | `--gradys_gs ADDR` | unset | GrADyS Ground Station HTTP address (e.g. `127.0.0.1:8000`). Every `uav_api` POSTs telemetry to this address. Pass `""` to clear a value persisted in `fleet.toml`. |
+| `--script_dir PATH` | unset | Parent directory for per-drone mission scripts. When set, drone `i` gets `<PATH>/drone_<sysid>` created and passed to its `uav_api` as `--scripts_path`. When unset, each `uav_api` falls back to its own `~/uav_scripts`. |
 
 Drone `i` is launched with: `--port {8000+i} --sysid {10+i} --uav_connection 127.0.0.1:{17171+i}` plus the shared flags above. Those offsets are fixed; override them by editing `fleet.toml` directly.
 
