@@ -16,7 +16,7 @@
 --sysid <int>                    # config.sysid(i)
 --uav_connection 127.0.0.1:<int> # config.mavlink_connection(i)
 --ardupilot_path <str>           # config.ardupilot_path
---location <str>                 # config.sitl_location
+--location <str>                 # config.location_for(i) = sitl_location_list[i % len]
 --speedup <int>                  # config.speedup
 ```
 

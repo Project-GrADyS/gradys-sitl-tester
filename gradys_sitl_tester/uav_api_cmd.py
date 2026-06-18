@@ -21,7 +21,7 @@ def start(config: FleetConfig) -> None:
             "--sysid", str(config.sysid(i)),
             "--uav_connection", config.mavlink_connection(i),
             "--ardupilot_path", config.ardupilot_path,
-            "--location", config.sitl_location,
+            "--location", config.location_for(i),
             "--speedup", str(config.speedup),
         ]
         if config.gs_connection:

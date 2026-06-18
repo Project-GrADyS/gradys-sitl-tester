@@ -39,7 +39,7 @@ Argv emitted per drone (see `uav_api_cmd.py:17-30`):
 --sysid {config.sysid(i)}
 --uav_connection {config.mavlink_connection(i)}
 --ardupilot_path {config.ardupilot_path}
---location {config.sitl_location}
+--location {config.location_for(i)}     # = config.sitl_location_list[i % len]
 --speedup {config.speedup}
 [--gs_connection ADDR ...]      # optional, if config.gs_connection non-empty
 [--gradys_gs ADDR]              # optional, if config.gradys_gs set

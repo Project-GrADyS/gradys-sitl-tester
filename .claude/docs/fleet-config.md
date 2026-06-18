@@ -23,11 +23,14 @@ All fields are top-level keys in `fleet.toml` except `drones`, which is a TOML a
 | `base_embedded_port` | int | `5000` | TCP port for drone 0's `gradys-embedded` `/message` endpoint; drone `i` uses `base + i`. |
 | `base_sysid` | int | `10` | MAVLink sysid for drone 0; drone `i` is `base + i`. |
 | `ardupilot_path` | str | `"~/ardupilot"` | Passed to each `uav_api` as `--ardupilot_path`. |
-| `sitl_location` | str | `"AbraDF"` | SITL named location (must be in `~/.config/ardupilot/locations.txt`). |
+| `sitl_location_list` | list of str | `["AbraDF"]` | SITL named locations (each must be in `~/.config/ardupilot/locations.txt`). Drone `i` (in ascending sysid order) gets entry `i % len(list)`, so a list shorter than `count` cycles. Picked via `FleetConfig.location_for(i)`. For backward compatibility, a legacy scalar `sitl_location` is read as a one-element list if `sitl_location_list` is absent. |
 | `speedup` | int | `1` | SITL simulation time multiplier. |
 | `gs_connection` | list of `"host:port"` | `[]` | Extra MAVLink addresses the SITL streams telemetry to (e.g. Mission Planner at `127.0.0.1:14550`). Shared by every drone. |
 | `gradys_gs` | str | `""` | HTTP `host:port` of the GrADyS Ground Station. Every `uav_api` POSTs telemetry to it. Empty string = disabled. |
 | `script_dir` | str | `""` | Parent directory for per-drone mission scripts. When set, `uav_api_cmd.start` creates `<script_dir>/drone_<sysid>/` for each drone and passes it as `--scripts_path` to that drone's `uav_api`. Empty string = unset (each `uav_api` falls back to its own `~/uav_scripts` default, drones share one dir). `~` is expanded. |
+| `udp` | bool | `false` | Inter-node message-API transport. `false` = HTTP/TCP (uvicorn); `true` = QUIC/HTTP3 (Hypercorn). Fleet-wide — **all drones must agree** (mixed transports can't talk). Passed to every `RunnerConfiguration.udp`. Requires `gradys-embedded[udp]`. Unrelated to `uav_api`'s own `--udp`. |
+| `certfile` | str | `""` | TLS certificate (PEM) for the QUIC message server when `udp = true`. Empty = each runner auto-generates an ephemeral self-signed cert (peers then skip verification). Passed to `RunnerConfiguration.certfile`. |
+| `keyfile` | str | `""` | TLS private key (PEM) paired with `certfile`. Empty = auto-generated. Passed to `RunnerConfiguration.keyfile`. |
 | `[[drones]]` | array of `DroneSpec` | auto-padded | Per-drone state; see below. |
 
 ### `DroneSpec`
@@ -36,6 +39,9 @@ All fields are top-level keys in `fleet.toml` except `drones`, which is a TOML a
 |---|---|---|
 | `node_id` | int | Logical node identifier used by `gradys-embedded` (key into `node_ip_dict`). Usually equal to the array index, but doesn't have to be. |
 | `initial_position` | `[north, east, up]` | Cartesian NEU offset from `origin_gps`, in metres. `gradys-embedded` converts this to GPS at runtime. |
+| `protocol` | str (optional) | Per-drone protocol class as `module.path:ClassName`. When set, this drone runs this protocol regardless of `embedded start --protocol`. When omitted, the drone falls back to `--protocol`. Lets one fleet mix roles (UAV / sensor / ground station). Auto-padded drones get `None`. |
+
+A drone's resolved protocol is `drone.protocol or <--protocol fallback>`. `embedded start` aborts before spawning if any drone resolves to neither (no per-node field **and** no `--protocol`), naming the offending `node_id`s.
 
 ## Port allocation
 
@@ -109,7 +115,7 @@ base_mavlink_port = 17171                      # → MAVLink on 17171, 17172, 17
 base_embedded_port = 5000                      # → /message on 5000, 5001, 5002
 base_sysid = 10                                # → MAVLink sysid 10, 11, 12
 ardupilot_path = "~/ardupilot"
-sitl_location = "AbraDF"                       # must exist in ~/.config/ardupilot/locations.txt
+sitl_location_list = ["AbraDF"]                # per-drone in ascending-sysid order; cycles if shorter than count
 speedup = 1
 gs_connection = ["127.0.0.1:14550"]            # Mission Planner listening here
 gradys_gs = "127.0.0.1:8000"                   # Django GrADyS GS
@@ -118,14 +124,17 @@ script_dir = "/tmp/sitl-scripts"               # → uav_api[i] gets --scripts_p
 [[drones]]
 node_id = 0
 initial_position = [0.0, 0.0, 20.0]            # at origin, 20m up
+protocol = "examples.simple.protocol:SimpleUAVProtocol"   # per-node protocol (optional)
 
 [[drones]]
 node_id = 1
 initial_position = [10.0, 0.0, 20.0]           # 10m north of origin
+# no protocol field → falls back to `embedded start --protocol`
 
 [[drones]]
 node_id = 2
 initial_position = [20.0, 0.0, 20.0]           # 20m north of origin
+protocol = "examples.simple.protocol:SimpleGroundStationProtocol"
 ```
 
 ## Cross-project pointers

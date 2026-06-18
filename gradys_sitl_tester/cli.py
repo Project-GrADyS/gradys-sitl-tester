@@ -31,7 +31,14 @@ def main(argv: list[str] | None = None) -> int:
         "Default 8000.",
     )
     uav_api_start.add_argument("--ardupilot-path", default=None)
-    uav_api_start.add_argument("--location", default=None)
+    uav_api_start.add_argument(
+        "--location_list",
+        nargs="+",
+        default=None,
+        metavar="LOC",
+        help="SITL named location(s). Assigned to drones in ascending sysid "
+        "order; cycles if shorter than --count. Default ['AbraDF'].",
+    )
     uav_api_start.add_argument("--speedup", type=int, default=None)
     uav_api_start.add_argument(
         "--gs_connection",
@@ -67,9 +74,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     embedded_start.add_argument(
         "--protocol",
-        required=True,
-        help="Protocol class, as 'module.path:ClassName' "
-        "(e.g. 'examples.simple.protocol:SimpleUAVProtocol')",
+        default=None,
+        help="Fallback protocol class, as 'module.path:ClassName' "
+        "(e.g. 'examples.simple.protocol:SimpleUAVProtocol'). Used for any drone "
+        "whose [[drones]] entry in fleet.toml has no `protocol` field of its own. "
+        "Required only if at least one drone lacks a per-node protocol.",
     )
     embedded_start.add_argument("--config", type=Path, default=Path("fleet.toml"))
     embedded_start.add_argument("--log-dir", type=Path, default=Path("logs"))
@@ -110,8 +119,8 @@ def _run_uav_api_start(args: argparse.Namespace) -> int:
         config.base_uav_api_port = args.port
     if args.ardupilot_path:
         config.ardupilot_path = args.ardupilot_path
-    if args.location:
-        config.sitl_location = args.location
+    if args.location_list:
+        config.sitl_location_list = args.location_list
     if args.speedup is not None:
         config.speedup = args.speedup
     if args.gs_connection is not None:

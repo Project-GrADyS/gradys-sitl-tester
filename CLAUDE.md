@@ -28,7 +28,7 @@ Ctrl-C in each terminal tears that half down cleanly.
 | `--config PATH` | `fleet.toml` | Path to the shared config |
 | `--port N` | `8000` | Base TCP port for `uav_api` instances; drone `i` listens on `N+i`. Persisted to `fleet.toml` as `base_uav_api_port`. |
 | `--ardupilot-path PATH` | `~/ardupilot` | Passed to each `uav_api` |
-| `--location NAME` | `AbraDF` | SITL named location |
+| `--location_list LOC ...` | `["AbraDF"]` | SITL named locations, assigned to drones in ascending-sysid order. Cycles if shorter than `--count`. |
 | `--speedup N` | `1` | SITL speedup factor |
 | `--gs_connection ADDR...` | `[]` | Extra MAVLink `host:port` addresses to stream SITL telemetry to (e.g. Mission Planner). Space-separated list; every drone streams to the same addresses. |
 | `--gradys_gs ADDR` | unset | GrADyS Ground Station HTTP address (e.g. `127.0.0.1:8000`). Every `uav_api` POSTs telemetry to this address. Pass `""` to clear a value persisted in `fleet.toml`. |
@@ -44,11 +44,13 @@ Each `uav_api` is spawned via `uav_api.run_api.spawn_with_args()` — its stdout
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--protocol MOD:CLS` | required | e.g. `examples.simple.protocol:SimpleUAVProtocol` |
+| `--protocol MOD:CLS` | optional | Fallback protocol, e.g. `examples.simple.protocol:SimpleUAVProtocol`. Used for any drone without its own `protocol` field in `fleet.toml`. |
 | `--config PATH` | `fleet.toml` | Path written by `uav-api start` |
 | `--log-dir PATH` | `logs` | Per-run log directory |
 
 It refuses to run if `fleet.toml` is missing — there'd be nothing to connect to. Count and ports come from the file, not the command line.
+
+**Per-node protocols.** Each `[[drones]]` entry may carry an optional `protocol = "module.path:ClassName"` field. A drone's resolved protocol is `drone.protocol or <--protocol fallback>`, so a single fleet can mix roles (UAV / sensor / ground station) without a dispatcher. `--protocol` is required only when at least one drone lacks its own `protocol` field; `embedded start` aborts before spawning anything if any drone resolves to neither, naming the offending `node_id`s. See [`.claude/docs/fleet-config.md`](.claude/docs/fleet-config.md#dronespec).
 
 Protocol classes are resolved relative to the directory where you ran the command: each child process prepends the parent's `os.getcwd()` to its `sys.path` before importing, matching the `python -m module.path` rule. So `cd /path/to/gradys-embedded && gradys-sitl-tester embedded start --protocol examples.simple.protocol:SimpleUAVProtocol` works without setting `PYTHONPATH`. Installed packages on the environment's `sys.path` also work unchanged.
 

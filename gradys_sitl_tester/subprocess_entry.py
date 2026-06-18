@@ -21,6 +21,9 @@ def run_runner(
     initial_position: tuple[float, float, float],
     uav_api_port: int,
     protocol_spec: str,
+    udp: bool = False,
+    certfile: str | None = None,
+    keyfile: str | None = None,
 ) -> None:
     from gradys_embedded.runner.runner import EmbeddedRunner
     from gradys_embedded.runner.configuration import RunnerConfiguration
@@ -33,6 +36,9 @@ def run_runner(
         origin_gps_coordinates=tuple(origin_gps),
         initial_position=tuple(initial_position),
         uav_api_port=uav_api_port,
+        udp=udp,
+        certfile=certfile,
+        keyfile=keyfile,
     )
 
     runner = EmbeddedRunner(config, protocol_class)

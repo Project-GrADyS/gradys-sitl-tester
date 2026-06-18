@@ -20,6 +20,9 @@ def _embedded_worker(
     protocol_spec: str,
     log_path: str,
     launch_cwd: str,
+    udp: bool,
+    certfile: str | None,
+    keyfile: str | None,
 ) -> None:
     log_file = open(log_path, "w", buffering=1)
     os.dup2(log_file.fileno(), 1)
@@ -36,10 +39,31 @@ def _embedded_worker(
         initial_position=initial_position,
         uav_api_port=uav_api_port,
         protocol_spec=protocol_spec,
+        udp=udp,
+        certfile=certfile,
+        keyfile=keyfile,
     )
 
 
-def start(config: FleetConfig, protocol_spec: str, log_dir: Path) -> None:
+def start(config: FleetConfig, protocol_spec: str | None, log_dir: Path) -> None:
+    # Resolve a protocol spec for every drone before spawning anything: each
+    # drone uses its own `protocol` field if set, else the CLI fallback
+    # (`--protocol`). Abort early if any drone has neither.
+    drone_specs: list[str] = []
+    missing: list[int] = []
+    for i in range(config.count):
+        spec = config.drones[i].protocol or protocol_spec
+        if spec is None:
+            missing.append(config.drones[i].node_id)
+        drone_specs.append(spec)  # type: ignore[arg-type]
+    if missing:
+        print(
+            f"[sitl-tester] error: no protocol for drone(s) node_id={missing}. "
+            f"Set a `protocol` field on those [[drones]] in fleet.toml, "
+            f"or pass --protocol as a fallback."
+        )
+        return
+
     run_id = datetime.now().strftime("%Y%m%dT%H%M%S")
     run_log_dir = log_dir / run_id
     run_log_dir.mkdir(parents=True, exist_ok=True)
@@ -64,9 +88,12 @@ def start(config: FleetConfig, protocol_spec: str, log_dir: Path) -> None:
                 origin_gps,
                 tuple(drone.initial_position),
                 config.uav_api_port(i),
-                protocol_spec,
+                drone_specs[i],
                 str(log_path),
                 launch_cwd,
+                config.udp,
+                config.certfile,
+                config.keyfile,
             ),
             name=f"embedded_{i}",
         )
@@ -75,7 +102,8 @@ def start(config: FleetConfig, protocol_spec: str, log_dir: Path) -> None:
         print(
             f"[sitl-tester] spawned drone {i} embedded pid={p.pid} "
             f"node_id={drone.node_id} uav_api_port={config.uav_api_port(i)} "
-            f"message_port={config.embedded_message_port(i)}"
+            f"message_port={config.embedded_message_port(i)} "
+            f"protocol={drone_specs[i]}"
         )
 
     print("[sitl-tester] Ctrl-C to shut down")

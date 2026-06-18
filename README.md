@@ -63,7 +63,7 @@ done
 | `--config PATH` | `fleet.toml` | Path to the shared config. Loaded if it exists, then overwritten with merged values. |
 | `--port N` | `8000` | Base TCP port for `uav_api` instances. Drone `i` listens on `N+i`. Persisted as `base_uav_api_port`. |
 | `--ardupilot-path PATH` | `~/ardupilot` | Passed to each `uav_api` as `--ardupilot_path`. |
-| `--location NAME` | `AbraDF` | SITL named location (registered in `~/.config/ardupilot/locations.txt`). |
+| `--location_list LOC ...` | `["AbraDF"]` | SITL named locations (each must be registered in `~/.config/ardupilot/locations.txt`). Assigned to drones in ascending-sysid order — drone with the lowest sysid gets the first entry, etc. If shorter than `--count`, the list cycles. |
 | `--speedup N` | `1` | SITL simulation time multiplier. |
 | `--gs_connection ADDR ...` | `[]` | Extra MAVLink `host:port` addresses to stream SITL telemetry to (e.g. `127.0.0.1:14550` for Mission Planner). Space-separated list; every drone streams to the same addresses. |
 | `--gradys_gs ADDR` | unset | GrADyS Ground Station HTTP address (e.g. `127.0.0.1:8000`). Every `uav_api` POSTs telemetry to this address. Pass `""` to clear a value persisted in `fleet.toml`. |
@@ -106,7 +106,7 @@ base_mavlink_port = 17171                      # SITL ↔ uav_api MAVLink on 171
 base_embedded_port = 5000                      # gradys-embedded message port on 5000+i
 base_sysid = 10                                # MAVLink sysid 10+i
 ardupilot_path = "~/ardupilot"
-sitl_location = "AbraDF"
+sitl_location_list = ["AbraDF"]                # per-drone in ascending-sysid order; cycles if shorter than count
 speedup = 1
 gs_connection = []                             # MAVLink GCS addresses (shared across drones)
 gradys_gs = ""                                 # HTTP address of GrADyS GS (empty = disabled)
