@@ -35,7 +35,9 @@ def test_protocol_field_round_trips(tmp_path: Path) -> None:
     text = path.read_text()
     assert 'protocol = "generated_tests.t.protocols:UAV"' in text
     # The drone without a per-node protocol must not emit a protocol line.
-    assert text.count("protocol =") == 1
+    # Match per-drone `protocol =` lines only (a line like `communication_protocol = ...`
+    # contains the substring "protocol =" but starts with "communication_protocol").
+    assert sum(1 for line in text.splitlines() if line.startswith("protocol =")) == 1
 
     reloaded = FleetConfig.load(path)
     assert reloaded.drones[0].protocol == "generated_tests.t.protocols:UAV"

@@ -70,12 +70,12 @@ One OS process per drone for `uav_api` and one for the embedded runner — `2N` 
 | `gradys_sitl_tester/config.py` | `FleetConfig`, `DroneSpec`, TOML read/write |
 | `gradys_sitl_tester/uav_api_cmd.py` | `uav-api start` — spawns `uav_api.run_api.spawn_with_args` in child processes |
 | `gradys_sitl_tester/embedded_cmd.py` | `embedded start` — spawns `subprocess_entry.run_runner` in child processes |
-| `gradys_sitl_tester/subprocess_entry.py` | child-process helper: imports protocol class, builds `RunnerConfiguration`, calls `EmbeddedRunner.start_api()` (drone idles in its API until something POSTs `/protocol/setup` then `/protocol/start`) |
+| `gradys_sitl_tester/subprocess_entry.py` | child-process helper: imports protocol class, builds `RunnerConfiguration` (including `control_api_port` and `auto_scout`), calls `EmbeddedRunner.start_api()` (drone idles in its API until something POSTs `/protocol/setup` then `/protocol/start` on the control port) |
 
 ## Cross-project pointers
 
 - `→ /home/fleury/gradys/major_projects/uav_api/` — we spawn `uav_api.run_api.spawn_with_args`. The argument schema (`uav_api/args.py`) is the authoritative source for every flag this tool emits.
-- `→ /home/fleury/gradys/major_projects/gradys-embedded/` — we instantiate `EmbeddedRunner` with a `RunnerConfiguration`. When that dataclass changes, `subprocess_entry.run_runner` must be updated to match.
+- `→ /home/fleury/gradys/major_projects/gradys-embedded/` — we instantiate `EmbeddedRunner` with a `RunnerConfiguration` (now including required `control_api_port` and optional `auto_scout`). When that dataclass changes, `subprocess_entry.run_runner` must be updated to match.
 - `→ /home/fleury/gradys/major_projects/CLAUDE.md` — overall project index; this project is listed there as "spin up a simulated fleet".
 
 ## When to open which doc
@@ -98,8 +98,8 @@ Also requires ArduPilot checked out at `~/ardupilot` (or whatever `--ardupilot-p
 
 ## Known limitations
 
-- **Readiness gating is absent.** `embedded start` does not wait for each `uav_api` to report `/telemetry/general`. With the new `EmbeddedRunner.start_api()` entrypoint, the drone process now stays up regardless — but `POST /protocol/setup` will return 500 if `uav_api` is not yet reachable (arm/takeoff HTTP calls fail). Wait for the SITL xterms to settle before driving setup.
-- **No automatic arm/takeoff.** `subprocess_entry.run_runner` only calls `start_api()`; the drone idles in its FastAPI surface until an external client POSTs `/protocol/setup` then `/protocol/start` on each drone's `node_ip_dict[node_id]` port. There is no orchestrator in this project that does that — script it (e.g. `for port in 5000 5001; do curl -X POST http://localhost:$port/protocol/setup; done`) or add one.
+- **Readiness gating is absent.** `embedded start` does not wait for each `uav_api` to report `/telemetry/general`. With the new `EmbeddedRunner.start_api()` entrypoint, the drone process now stays up regardless — but `POST /protocol/setup` (on the control port) will return 500 if `uav_api` is not yet reachable (arm/takeoff HTTP calls fail). Wait for the SITL xterms to settle before driving setup.
+- **No automatic arm/takeoff.** `subprocess_entry.run_runner` only calls `start_api()`; the drone idles in its FastAPI surface until an external client POSTs `/protocol/setup` then `/protocol/start` on each drone's **control port** (`base_control_port + i`, default `6000`+`i` — **not** the `node_ip_dict` message port). There is no orchestrator in this project that does that — script it (e.g. `for port in 6000 6001; do curl -X POST http://localhost:$port/protocol/setup; done`) or add one.
 - **No one-shot `run`.** The two commands are deliberately separate. If you want both in one terminal, script it: `gradys-sitl-tester uav-api start & sleep 30 && gradys-sitl-tester embedded start --protocol ...`.
 - **Single host only.** No multi-machine orchestration, no fault injection, no log tailing.
 - **`xterm` is mandatory** because `uav_api`'s SITL launcher uses it. No headless mode yet.

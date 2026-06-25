@@ -22,6 +22,7 @@ class FleetConfig:
     base_uav_api_port: int = 8000
     base_mavlink_port: int = 17171
     base_embedded_port: int = 5000
+    base_control_port: int = 6000
     base_sysid: int = 10
     ardupilot_path: str = "~/ardupilot"
     sitl_location_list: list[str] = field(default_factory=lambda: ["AbraDF"])
@@ -30,6 +31,7 @@ class FleetConfig:
     gradys_gs: str | None = None
     script_dir: str | None = None
     communication_protocol: str = "http"
+    auto_scout: bool = False
     certfile: str | None = None
     keyfile: str | None = None
     drones: list[DroneSpec] = field(default_factory=list)
@@ -52,6 +54,9 @@ class FleetConfig:
 
     def embedded_message_port(self, i: int) -> int:
         return self.base_embedded_port + i
+
+    def control_api_port(self, i: int) -> int:
+        return self.base_control_port + i
 
     def node_ip_dict(self) -> dict[int, str]:
         return {
@@ -96,6 +101,7 @@ class FleetConfig:
             base_uav_api_port=int(data.get("base_uav_api_port", 8000)),
             base_mavlink_port=int(data.get("base_mavlink_port", 17171)),
             base_embedded_port=int(data.get("base_embedded_port", 5000)),
+            base_control_port=int(data.get("base_control_port", 6000)),
             base_sysid=int(data.get("base_sysid", 10)),
             ardupilot_path=str(data.get("ardupilot_path", "~/ardupilot")),
             sitl_location_list=sitl_location_list,
@@ -104,6 +110,7 @@ class FleetConfig:
             gradys_gs=(str(data["gradys_gs"]) if data.get("gradys_gs") else None),
             script_dir=(str(data["script_dir"]) if data.get("script_dir") else None),
             communication_protocol=str(data.get("communication_protocol", "http")),
+            auto_scout=bool(data.get("auto_scout", False)),
             certfile=(str(data["certfile"]) if data.get("certfile") else None),
             keyfile=(str(data["keyfile"]) if data.get("keyfile") else None),
             drones=drones,
@@ -118,6 +125,7 @@ class FleetConfig:
             f"base_uav_api_port = {self.base_uav_api_port}",
             f"base_mavlink_port = {self.base_mavlink_port}",
             f"base_embedded_port = {self.base_embedded_port}",
+            f"base_control_port = {self.base_control_port}",
             f"base_sysid = {self.base_sysid}",
             f'ardupilot_path = "{self.ardupilot_path}"',
             f"sitl_location_list = [{loc_items}]",
@@ -126,6 +134,7 @@ class FleetConfig:
             f'gradys_gs = "{self.gradys_gs}"' if self.gradys_gs else 'gradys_gs = ""',
             f'script_dir = "{self.script_dir}"' if self.script_dir else 'script_dir = ""',
             f'communication_protocol = "{self.communication_protocol}"',
+            f"auto_scout = {str(self.auto_scout).lower()}",
             f'certfile = "{self.certfile}"' if self.certfile else 'certfile = ""',
             f'keyfile = "{self.keyfile}"' if self.keyfile else 'keyfile = ""',
             "",

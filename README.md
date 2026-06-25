@@ -46,8 +46,9 @@ Ctrl-C in each terminal tears that half down cleanly.
 After both halves are up, the drones idle in their FastAPI surface. There is no automatic arm/takeoff — drive each drone manually:
 
 ```bash
-# Default ports: drone i listens on 5000+i
-for port in 5000 5001 5002; do
+# Control plane: drone i listens on the control port 6000+i
+# (the 5000+i ports are the inter-node data plane — /message or Zenoh)
+for port in 6000 6001 6002; do
   curl -X POST http://localhost:$port/protocol/setup
   curl -X POST http://localhost:$port/protocol/start
 done
@@ -103,7 +104,8 @@ count = 3
 origin_gps = [-15.840081, -47.926642, 0.016]   # lat, lon, altitude (m); shared by all drones
 base_uav_api_port = 8000                       # drone i listens on 8000+i
 base_mavlink_port = 17171                      # SITL ↔ uav_api MAVLink on 17171+i
-base_embedded_port = 5000                      # gradys-embedded message port on 5000+i
+base_embedded_port = 5000                      # gradys-embedded data plane (/message or Zenoh) on 5000+i
+base_control_port = 6000                       # gradys-embedded control plane (/protocol/*) on 6000+i
 base_sysid = 10                                # MAVLink sysid 10+i
 ardupilot_path = "~/ardupilot"
 sitl_location_list = ["AbraDF"]                # per-drone in ascending-sysid order; cycles if shorter than count
@@ -111,6 +113,10 @@ speedup = 1
 gs_connection = []                             # MAVLink GCS addresses (shared across drones)
 gradys_gs = ""                                 # HTTP address of GrADyS GS (empty = disabled)
 script_dir = ""                                # parent dir for per-drone scripts (empty = use uav_api default)
+communication_protocol = "http"                # inter-node transport: http | https | http3 | zenoh_tcp | zenoh_quic (all drones must agree)
+auto_scout = false                             # zenoh only: true = multicast auto-discovery; ignored for http/https/http3
+certfile = ""                                  # TLS cert (https/http3/zenoh_quic); empty: zenoh_quic auto-generates one SHARED pair for the fleet
+keyfile = ""                                   # TLS key paired with certfile
 
 [[drones]]
 node_id = 0
@@ -144,7 +150,7 @@ logs/
 ## Known limitations
 
 - **Readiness gating is absent.** `embedded start` does not wait for each `uav_api` to report `/telemetry/general`. The drone process stays up regardless, but `POST /protocol/setup` will return 500 if `uav_api` is not yet reachable. Wait for the SITL xterms to settle before driving setup.
-- **No automatic arm/takeoff.** Each drone idles in its FastAPI surface until an external client POSTs `/protocol/setup` then `/protocol/start` on its `node_ip_dict[node_id]` port (default `5000+i`). Script it or add an orchestrator.
+- **No automatic arm/takeoff.** Each drone idles in its FastAPI surface until an external client POSTs `/protocol/setup` then `/protocol/start` on its **control port** (`base_control_port + i`, default `6000+i` — not the `5000+i` data-plane port). Script it or add an orchestrator.
 - **No one-shot `run`.** The two commands are deliberately separate. For a single-terminal flow, script it:
   ```bash
   gradys-sitl-tester uav-api start --count 3 &

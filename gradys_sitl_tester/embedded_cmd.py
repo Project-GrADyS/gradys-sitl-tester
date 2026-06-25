@@ -17,10 +17,12 @@ def _embedded_worker(
     origin_gps: tuple[float, float, float],
     initial_position: tuple[float, float, float],
     uav_api_port: int,
+    control_api_port: int,
     protocol_spec: str,
     log_path: str,
     launch_cwd: str,
     communication_protocol: str,
+    auto_scout: bool,
     certfile: str | None,
     keyfile: str | None,
 ) -> None:
@@ -38,8 +40,10 @@ def _embedded_worker(
         origin_gps=origin_gps,
         initial_position=initial_position,
         uav_api_port=uav_api_port,
+        control_api_port=control_api_port,
         protocol_spec=protocol_spec,
         communication_protocol=communication_protocol,
+        auto_scout=auto_scout,
         certfile=certfile,
         keyfile=keyfile,
     )
@@ -63,6 +67,19 @@ def start(config: FleetConfig, protocol_spec: str | None, log_dir: Path) -> None
             f"or pass --protocol as a fallback."
         )
         return
+
+    # zenoh_quic uses QUIC/TLS and verifies peer certs against a shared root CA, so every runner
+    # must present the SAME certificate. When none is configured, generate one shared pair here and
+    # hand the same paths to all children (in-memory only; not persisted to fleet.toml). zenoh_tcp
+    # and the http transports need nothing.
+    if config.communication_protocol == "zenoh_quic" and not (config.certfile and config.keyfile):
+        from gradys_embedded.communication.certs import generate_self_signed_cert
+
+        config.certfile, config.keyfile = generate_self_signed_cert()
+        print(
+            f"[sitl-tester] zenoh_quic: generated a shared self-signed cert for the fleet "
+            f"(certfile={config.certfile})"
+        )
 
     run_id = datetime.now().strftime("%Y%m%dT%H%M%S")
     run_log_dir = log_dir / run_id
@@ -88,10 +105,12 @@ def start(config: FleetConfig, protocol_spec: str | None, log_dir: Path) -> None
                 origin_gps,
                 tuple(drone.initial_position),
                 config.uav_api_port(i),
+                config.control_api_port(i),
                 drone_specs[i],
                 str(log_path),
                 launch_cwd,
                 config.communication_protocol,
+                config.auto_scout,
                 config.certfile,
                 config.keyfile,
             ),
@@ -103,6 +122,7 @@ def start(config: FleetConfig, protocol_spec: str | None, log_dir: Path) -> None
             f"[sitl-tester] spawned drone {i} embedded pid={p.pid} "
             f"node_id={drone.node_id} uav_api_port={config.uav_api_port(i)} "
             f"message_port={config.embedded_message_port(i)} "
+            f"control_port={config.control_api_port(i)} "
             f"protocol={drone_specs[i]}"
         )
 
