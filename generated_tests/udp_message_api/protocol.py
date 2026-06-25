@@ -1,10 +1,10 @@
-"""Two-node communication test for the UDP (QUIC/HTTP3) message-API transport.
+"""Two-node communication test for the QUIC/HTTP3 message-API transport.
 
 Each node periodically BROADCASTs an identified heartbeat. With a 2-node fleet a
 broadcast reaches exactly the other node, so receiving any peer heartbeat proves the
 inter-node message API carried traffic between the two runners. When the fleet is
-launched with `udp = true` (and no certfile), that path is QUIC/HTTP3 with an
-ephemeral self-signed certificate.
+launched with `communication_protocol = "http3"` (and no certfile), that path is
+QUIC/HTTP3 with an ephemeral self-signed certificate.
 
 Validation: each node must receive at least one heartbeat from the other node.
 Markers are emitted with print(..., flush=True) so they land in the per-drone log

@@ -21,7 +21,7 @@ def run_runner(
     initial_position: tuple[float, float, float],
     uav_api_port: int,
     protocol_spec: str,
-    udp: bool = False,
+    communication_protocol: str = "http",
     certfile: str | None = None,
     keyfile: str | None = None,
 ) -> None:
@@ -36,7 +36,7 @@ def run_runner(
         origin_gps_coordinates=tuple(origin_gps),
         initial_position=tuple(initial_position),
         uav_api_port=uav_api_port,
-        udp=udp,
+        communication_protocol=communication_protocol,
         certfile=certfile,
         keyfile=keyfile,
     )

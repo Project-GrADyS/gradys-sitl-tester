@@ -20,7 +20,7 @@ def _embedded_worker(
     protocol_spec: str,
     log_path: str,
     launch_cwd: str,
-    udp: bool,
+    communication_protocol: str,
     certfile: str | None,
     keyfile: str | None,
 ) -> None:
@@ -39,7 +39,7 @@ def _embedded_worker(
         initial_position=initial_position,
         uav_api_port=uav_api_port,
         protocol_spec=protocol_spec,
-        udp=udp,
+        communication_protocol=communication_protocol,
         certfile=certfile,
         keyfile=keyfile,
     )
@@ -91,7 +91,7 @@ def start(config: FleetConfig, protocol_spec: str | None, log_dir: Path) -> None
                 drone_specs[i],
                 str(log_path),
                 launch_cwd,
-                config.udp,
+                config.communication_protocol,
                 config.certfile,
                 config.keyfile,
             ),
