@@ -30,7 +30,15 @@ def main(argv: list[str] | None = None) -> int:
         help="Base TCP port for uav_api instances; drone i listens on base+i. "
         "Default 8000.",
     )
-    uav_api_start.add_argument("--ardupilot-path", default=None)
+    uav_api_start.add_argument(
+        "--ardupilot-path",
+        default=None,
+        metavar="PATH",
+        help="Local ArduPilot repository, passed to each uav_api as "
+        "--ardupilot_path. When unset, uav_api resolves sim_vehicle.py from the "
+        "PATH environment variable instead. Pass an empty string to clear a value "
+        "persisted in fleet.toml.",
+    )
     uav_api_start.add_argument(
         "--location_list",
         nargs="+",
@@ -117,8 +125,8 @@ def _run_uav_api_start(args: argparse.Namespace) -> int:
 
     if args.port is not None:
         config.base_uav_api_port = args.port
-    if args.ardupilot_path:
-        config.ardupilot_path = args.ardupilot_path
+    if args.ardupilot_path is not None:
+        config.ardupilot_path = args.ardupilot_path or None
     if args.location_list:
         config.sitl_location_list = args.location_list
     if args.speedup is not None:

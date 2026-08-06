@@ -27,7 +27,7 @@ Ctrl-C in each terminal tears that half down cleanly.
 | `--count N` | `1` (or value in fleet.toml) | Number of drones |
 | `--config PATH` | `fleet.toml` | Path to the shared config |
 | `--port N` | `8000` | Base TCP port for `uav_api` instances; drone `i` listens on `N+i`. Persisted to `fleet.toml` as `base_uav_api_port`. |
-| `--ardupilot-path PATH` | `~/ardupilot` | Passed to each `uav_api` |
+| `--ardupilot-path PATH` | unset | Passed to each `uav_api` as `--ardupilot_path`. When unset the flag is omitted entirely and `uav_api` resolves `sim_vehicle.py` from `PATH`. Pass `""` to clear a value persisted in `fleet.toml`. |
 | `--location_list LOC ...` | `["AbraDF"]` | SITL named locations, assigned to drones in ascending-sysid order. Cycles if shorter than `--count`. |
 | `--speedup N` | `1` | SITL speedup factor |
 | `--gs_connection ADDR...` | `[]` | Extra MAVLink `host:port` addresses to stream SITL telemetry to (e.g. Mission Planner). Space-separated list; every drone streams to the same addresses. |
@@ -94,7 +94,7 @@ Each `.claude/docs/*.md` is scoped tightly. Open only the ones that match your t
 pip install -e uav_api -e gradys-embedded -e gradys-sitl-tester
 ```
 
-Also requires ArduPilot checked out at `~/ardupilot` (or whatever `--ardupilot-path` points to) and `xterm` on `PATH` — both are `uav_api`'s requirements, not ours, but the whole pipeline breaks without them.
+Also requires ArduPilot built locally — either with `Tools/autotest` on `PATH` (the default; `which sim_vehicle.py` must resolve) or pointed at explicitly with `--ardupilot-path` — plus `xterm` (SITL launcher) and `tmux` (script execution and the scripts watcher) on `PATH`. All are `uav_api`'s requirements, not ours, but the whole pipeline breaks without them.
 
 ## Known limitations
 

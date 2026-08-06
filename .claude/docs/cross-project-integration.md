@@ -6,7 +6,7 @@
 
 **Entry point:** `uav_api.run_api.spawn_with_args(raw_args: list[str]) -> multiprocessing.Process`
 
-**Call site:** `gradys_sitl_tester/uav_api_cmd.py:11-37`. One call per drone; returns a `multiprocessing.Process` running `uvicorn.run()` that this tool then `terminate()`s on Ctrl-C.
+**Call site:** `gradys_sitl_tester/uav_api_cmd.py`. The argv itself is built by the pure helper `build_uav_api_args(config, i) -> (raw_args, drone_script_dir)`; `start()` creates the scripts directory and makes one `spawn_with_args` call per drone, which returns a `multiprocessing.Process` running `uvicorn.run()` that this tool then `terminate()`s on Ctrl-C. Keeping the builder pure is what lets `tests/test_uav_api_args.py` pin the emitted flags without spawning anything or importing `uav_api`.
 
 **Flags emitted** (always):
 
@@ -15,7 +15,6 @@
 --port <int>                     # config.uav_api_port(i)
 --sysid <int>                    # config.sysid(i)
 --uav_connection 127.0.0.1:<int> # config.mavlink_connection(i)
---ardupilot_path <str>           # config.ardupilot_path
 --location <str>                 # config.location_for(i) = sitl_location_list[i % len]
 --speedup <int>                  # config.speedup
 ```
@@ -23,17 +22,26 @@
 **Flags emitted conditionally:**
 
 ```
+--ardupilot_path <str>           # if config.ardupilot_path set (truthy).
+                                 # When omitted, uav_api resolves sim_vehicle.py
+                                 # from the PATH environment variable — that is
+                                 # uav_api's own default since the flag's default
+                                 # became None. Never emit an empty string: uav_api
+                                 # would join it into a relative
+                                 # "Tools/autotest/sim_vehicle.py" and fail.
 --gs_connection ADDR [ADDR ...]  # if config.gs_connection non-empty
 --gradys_gs ADDR                 # if config.gradys_gs set
 --scripts_path <script_dir>/drone_<sysid>  # if config.script_dir set;
-                                           # the subdirectory is created with
-                                           # mkdir(parents=True, exist_ok=True)
+                                           # the subdirectory is created by start()
+                                           # with mkdir(parents=True, exist_ok=True)
                                            # before spawn
 ```
 
+**Payloads we do not touch.** `--gradys_gs` only forwards an address. The body uav_api POSTs to `/update-info/` (`lat`/`lng`/`alt`/`ground_speed`/`air_speed`/`heading`/`battery_percent`/`ready_to_arm`/…) is entirely uav_api's contract with the ground station — nothing here reads or reshapes it, so changes to those fields never require work in this repo.
+
 **Authority:** the canonical schema for these flags lives in `uav_api/args.py`. If a flag is renamed or its semantics change there:
 
-1. Update `uav_api_cmd.py:17-30` to match.
+1. Update `build_uav_api_args` in `uav_api_cmd.py` to match, and its tests in `tests/test_uav_api_args.py`.
 2. Update `.claude/docs/fleet-config.md` "Schema" table if the meaning of a persisted field changed.
 3. Update `README.md` "CLI Reference" table if the user-facing surface changed.
 

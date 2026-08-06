@@ -18,8 +18,10 @@ It is a thin orchestrator, not a test harness — no assertions, no metrics, no 
 ### Prerequisites
 
 - Python 3.11+
-- ArduPilot checked out locally and buildable for SITL (default location `~/ardupilot`). See https://ardupilot.org/dev/docs/SITL-setup-landingpage.html
+- ArduPilot checked out locally and buildable for SITL. See https://ardupilot.org/dev/docs/SITL-setup-landingpage.html
+  - By default `uav_api` resolves `sim_vehicle.py` from `PATH`, so ArduPilot's `Tools/autotest` directory must be registered there — check with `which sim_vehicle.py`. ArduPilot's own `install-prereqs-ubuntu.sh` adds it to `~/.bashrc`. If it is not on `PATH` (or you keep several checkouts), point at one explicitly with `--ardupilot-path`.
 - `xterm` on `PATH` — `uav_api` uses it to launch SITL.
+- `tmux` on `PATH` — `uav_api` uses it to run uploaded mission scripts, and its scripts watcher polls for tmux sessions on every startup.
 
 ### Editable install
 
@@ -62,7 +64,7 @@ done
 | `--count N` | `1` if no `fleet.toml`, else value in file | Number of drones. Setting this when `fleet.toml` exists regenerates the `[[drones]]` list. |
 | `--config PATH` | `fleet.toml` | Path to the shared config. Loaded if it exists, then overwritten with merged values. |
 | `--port N` | `8000` | Base TCP port for `uav_api` instances. Drone `i` listens on `N+i`. Persisted as `base_uav_api_port`. |
-| `--ardupilot-path PATH` | `~/ardupilot` | Passed to each `uav_api` as `--ardupilot_path`. |
+| `--ardupilot-path PATH` | unset | Local ArduPilot repository, passed to each `uav_api` as `--ardupilot_path`. When unset the flag is not emitted at all and `uav_api` resolves `sim_vehicle.py` from `PATH`. Pass `""` to clear a value persisted in `fleet.toml`. |
 | `--location_list LOC ...` | `["AbraDF"]` | SITL named locations (each must be registered in `~/.config/ardupilot/locations.txt`). Assigned to drones in ascending-sysid order — drone with the lowest sysid gets the first entry, etc. If shorter than `--count`, the list cycles. |
 | `--speedup N` | `1` | SITL simulation time multiplier. |
 | `--gs_connection ADDR ...` | `[]` | Extra MAVLink `host:port` addresses to stream SITL telemetry to (e.g. `127.0.0.1:14550` for Mission Planner). Space-separated list; every drone streams to the same addresses. |
@@ -105,7 +107,7 @@ base_uav_api_port = 8000                       # drone i listens on 8000+i
 base_mavlink_port = 17171                      # SITL ↔ uav_api MAVLink on 17171+i
 base_embedded_port = 5000                      # gradys-embedded message port on 5000+i
 base_sysid = 10                                # MAVLink sysid 10+i
-ardupilot_path = "~/ardupilot"
+ardupilot_path = ""                            # ArduPilot repo path (empty = resolve sim_vehicle.py from PATH)
 sitl_location_list = ["AbraDF"]                # per-drone in ascending-sysid order; cycles if shorter than count
 speedup = 1
 gs_connection = []                             # MAVLink GCS addresses (shared across drones)
@@ -139,7 +141,7 @@ logs/
     drone_2_embedded.log
 ```
 
-`uav_api` stdout/stderr inherits the launching terminal — it is not redirected to a file. Use `uav_api`'s own `--log_path` and `--log_console` flags if you need to capture them (override by editing `fleet.toml` is not possible; pass via env or modify `uav_api_cmd.py`).
+`uav_api` stdout/stderr inherits the launching terminal — it is not redirected to a file. Use `uav_api`'s own `--log_path` and `--log_console` flags if you need to capture them (override by editing `fleet.toml` is not possible; pass via env or modify `uav_api_cmd.py`). `--log_console` components are `VEHICLE`, `UVICORN`, `GRADYS_GS` and `SCRIPT` — the token was renamed from `API` to `UVICORN` in `uav_api` 0.2.1.
 
 ## Known limitations
 

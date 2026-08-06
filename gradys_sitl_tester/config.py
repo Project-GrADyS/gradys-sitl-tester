@@ -23,7 +23,7 @@ class FleetConfig:
     base_mavlink_port: int = 17171
     base_embedded_port: int = 5000
     base_sysid: int = 10
-    ardupilot_path: str = "~/ardupilot"
+    ardupilot_path: str | None = None
     sitl_location_list: list[str] = field(default_factory=lambda: ["AbraDF"])
     speedup: int = 1
     gs_connection: list[str] = field(default_factory=list)
@@ -97,7 +97,9 @@ class FleetConfig:
             base_mavlink_port=int(data.get("base_mavlink_port", 17171)),
             base_embedded_port=int(data.get("base_embedded_port", 5000)),
             base_sysid=int(data.get("base_sysid", 10)),
-            ardupilot_path=str(data.get("ardupilot_path", "~/ardupilot")),
+            ardupilot_path=(
+                str(data["ardupilot_path"]) if data.get("ardupilot_path") else None
+            ),
             sitl_location_list=sitl_location_list,
             speedup=int(data.get("speedup", 1)),
             gs_connection=[str(a) for a in data.get("gs_connection", [])],
@@ -119,7 +121,9 @@ class FleetConfig:
             f"base_mavlink_port = {self.base_mavlink_port}",
             f"base_embedded_port = {self.base_embedded_port}",
             f"base_sysid = {self.base_sysid}",
-            f'ardupilot_path = "{self.ardupilot_path}"',
+            f'ardupilot_path = "{self.ardupilot_path}"'
+            if self.ardupilot_path
+            else 'ardupilot_path = ""',
             f"sitl_location_list = [{loc_items}]",
             f"speedup = {self.speedup}",
             f"gs_connection = [{gs_items}]",

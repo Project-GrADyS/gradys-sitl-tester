@@ -22,7 +22,7 @@ All fields are top-level keys in `fleet.toml` except `drones`, which is a TOML a
 | `base_mavlink_port` | int | `17171` | UDP port for drone 0's SITL ↔ `uav_api` MAVLink link; drone `i` uses `base + i`. |
 | `base_embedded_port` | int | `5000` | TCP port for drone 0's `gradys-embedded` `/message` endpoint; drone `i` uses `base + i`. |
 | `base_sysid` | int | `10` | MAVLink sysid for drone 0; drone `i` is `base + i`. |
-| `ardupilot_path` | str | `"~/ardupilot"` | Passed to each `uav_api` as `--ardupilot_path`. |
+| `ardupilot_path` | str | `""` | Local ArduPilot repository, passed to each `uav_api` as `--ardupilot_path`. Empty string = unset: the flag is not emitted and `uav_api` resolves `sim_vehicle.py` from the `PATH` environment variable (ArduPilot's `Tools/autotest` must be on it). Set it to pin a specific checkout or when ArduPilot is not on `PATH`. |
 | `sitl_location_list` | list of str | `["AbraDF"]` | SITL named locations (each must be in `~/.config/ardupilot/locations.txt`). Drone `i` (in ascending sysid order) gets entry `i % len(list)`, so a list shorter than `count` cycles. Picked via `FleetConfig.location_for(i)`. For backward compatibility, a legacy scalar `sitl_location` is read as a one-element list if `sitl_location_list` is absent. |
 | `speedup` | int | `1` | SITL simulation time multiplier. |
 | `gs_connection` | list of `"host:port"` | `[]` | Extra MAVLink addresses the SITL streams telemetry to (e.g. Mission Planner at `127.0.0.1:14550`). Shared by every drone. |
@@ -114,7 +114,7 @@ base_uav_api_port = 8000                       # → drones on 8000, 8001, 8002
 base_mavlink_port = 17171                      # → MAVLink on 17171, 17172, 17173
 base_embedded_port = 5000                      # → /message on 5000, 5001, 5002
 base_sysid = 10                                # → MAVLink sysid 10, 11, 12
-ardupilot_path = "~/ardupilot"
+ardupilot_path = ""                            # empty = resolve sim_vehicle.py from PATH
 sitl_location_list = ["AbraDF"]                # per-drone in ascending-sysid order; cycles if shorter than count
 speedup = 1
 gs_connection = ["127.0.0.1:14550"]            # Mission Planner listening here

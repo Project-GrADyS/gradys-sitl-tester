@@ -27,23 +27,29 @@ Why split:
 `gradys_sitl_tester/uav_api_cmd.py`:
 
 1. `cli.py` loads or creates a `FleetConfig`, merges CLI overrides, calls `config.save(config_path)`.
-2. For `i in range(config.count)`: build the argv list for drone `i` and call `uav_api.run_api.spawn_with_args(raw_args)`. The function returns a `multiprocessing.Process` running `uvicorn.run()`.
+2. For `i in range(config.count)`: call `build_uav_api_args(config, i)` for drone `i`'s argv, create its scripts directory if one was returned, then call `uav_api.run_api.spawn_with_args(raw_args)`. The function returns a `multiprocessing.Process` running `uvicorn.run()`.
 3. The spawned processes inherit the parent terminal's stdout/stderr — `uav_api` log lines and the SITL xterm output go straight to the terminal.
 4. Register SIGINT/SIGTERM handlers; busy-wait until all children exit.
 
-Argv emitted per drone (see `uav_api_cmd.py:17-30`):
+Argv emitted per drone (see `build_uav_api_args` in `uav_api_cmd.py`):
 
 ```
 --simulated true
 --port {config.uav_api_port(i)}
 --sysid {config.sysid(i)}
 --uav_connection {config.mavlink_connection(i)}
---ardupilot_path {config.ardupilot_path}
 --location {config.location_for(i)}     # = config.sitl_location_list[i % len]
 --speedup {config.speedup}
+[--ardupilot_path PATH]         # optional, if config.ardupilot_path set;
+                                # omitted → uav_api resolves sim_vehicle.py from PATH
 [--gs_connection ADDR ...]      # optional, if config.gs_connection non-empty
 [--gradys_gs ADDR]              # optional, if config.gradys_gs set
+[--scripts_path DIR]            # optional, if config.script_dir set
 ```
+
+`build_uav_api_args(config, i) -> (raw_args, drone_script_dir)` is pure — it creates no
+directories and spawns nothing, so it is unit-testable without `uav_api` installed
+(`tests/test_uav_api_args.py`). `start()` owns the `mkdir` and the spawn.
 
 ## `embedded start` flow
 
